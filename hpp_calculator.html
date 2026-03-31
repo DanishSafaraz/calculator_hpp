@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator HPP</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Calculator HPP">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --bg:      #000000;
+    --panel:   #0f0f0f;
+    --card:    #161616;
+    --card2:   #1c1c1c;
+    --border:  #252525;
+    --accent:  #ffffff;
+    --sub:     #555555;
+    --text:    #e8e8e8;
+    --red:     #e05555;
+    --green:   #4ec994;
+    --mono:    'JetBrains Mono', monospace;
+    --sans:    'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 0 0 40px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* ── Header ── */
+  .header {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+
+  .header h1 {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+
+  .header p {
+    font-size: 11px;
+    color: var(--sub);
+    margin-top: 2px;
+    font-family: var(--mono);
+  }
+
+  /* ── Section Labels ── */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--sub);
+    letter-spacing: 1.5px;
+    padding: 16px 20px 8px;
+    text-transform: uppercase;
+  }
+
+  /* ── Form Card ── */
+  .form-card {
+    margin: 0 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--sub);
+    letter-spacing: 0.5px;
+  }
+
+  .field input {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 13px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  .field input:focus {
+    border-color: var(--accent);
+  }
+
+  .field input::placeholder {
+    color: var(--sub);
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* ── Toggle Checkbox ── */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle-row input[type="checkbox"] {
+    display: none;
+  }
+
+  .toggle-box {
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    background: var(--card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .toggle-row input:checked + .toggle-box {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .toggle-box::after {
+    content: '';
+    width: 5px;
+    height: 9px;
+    border: 2px solid var(--bg);
+    border-top: none;
+    border-left: none;
+    transform: rotate(45deg) translateY(-1px);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .toggle-row input:checked + .toggle-box::after {
+    opacity: 1;
+  }
+
+  .toggle-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  .optional-input {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.25s ease;
+  }
+
+  .optional-input.open {
+    max-height: 80px;
+  }
+
+  /* ── Buttons ── */
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 12px;
+  }
+
+  .btn {
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn:active { transform: scale(0.97); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid #2a1a1a;
+  }
+
+  /* ── Item List ── */
+  .items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .item-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    animation: slideIn 0.2s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .item-left {}
+
+  .item-name {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .item-meta {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--sub);
+    margin-top: 2px;
+  }
+
+  .item-right {
+    text-align: right;
+  }
+
+  .item-price {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .item-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--sub);
+    margin-top: 2px;
+  }
+
+  .item-delete {
+    background: none;
+    border: none;
+    color: var(--sub);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0 0 0 12px;
+    transition: color 0.15s;
+    line-height: 1;
+  }
+
+  .item-delete:hover { color: var(--red); }
+
+  .empty-state {
+    text-align: center;
+    padding: 24px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--sub);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    margin: 0 12px;
+  }
+
+  /* ── Summary ── */
+  .summary-card {
+    margin: 0 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .summary-row:last-child { border-bottom: none; }
+
+  .summary-row.total {
+    background: var(--card2);
+    padding: 14px 16px;
+  }
+
+  .summary-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--sub);
+  }
+
+  .summary-value {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .summary-row.total .summary-label {
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .summary-row.total .summary-value {
+    font-size: 15px;
+    color: var(--accent);
+  }
+
+  /* ── Reset button ── */
+  .btn-reset {
+    margin: 0 12px;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--sub);
+    cursor: pointer;
+    width: calc(100% - 24px);
+    transition: border-color 0.2s, color 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-reset:hover {
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  /* ── Divider ── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 20px;
+  }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 10px 20px;
+    border-radius: 999px;
+    opacity: 0;
+    transition: all 0.25s ease;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Calculator HPP</h1>
+    <p>Harga Pokok Produksi</p>
+  </div>
+
+  <!-- Form Section -->
+  <div class="section-label">Tambah Item</div>
+
+  <div class="form-card">
+    <div class="field">
+      <label>NAMA BARANG</label>
+      <input type="text" id="inp-barang" placeholder="cth: Baju, Zipper Lock...">
+    </div>
+
+    <div class="field">
+      <label>HARGA (Rp)</label>
+      <input type="number" id="inp-harga" placeholder="0">
+    </div>
+
+    <!-- Margin Toggle -->
+    <div>
+      <label class="toggle-row">
+        <input type="checkbox" id="chk-margin" onchange="toggleMargin()">
+        <span class="toggle-box"></span>
+        <span class="toggle-label">Ada Margin?</span>
+      </label>
+      <div class="optional-input" id="wrap-margin" style="margin-top:8px">
+        <div class="field">
+          <label>MARGIN (%)</label>
+          <input type="number" id="inp-margin" placeholder="cth: 20">
+        </div>
+      </div>
+    </div>
+
+    <!-- Biaya Admin Toggle -->
+    <div>
+      <label class="toggle-row">
+        <input type="checkbox" id="chk-admin" onchange="toggleAdmin()">
+        <span class="toggle-box"></span>
+        <span class="toggle-label">Ada Biaya Admin?</span>
+      </label>
+      <div class="optional-input" id="wrap-admin" style="margin-top:8px">
+        <div class="field">
+          <label>BIAYA ADMIN (%)</label>
+          <input type="number" id="inp-admin" placeholder="cth: 3">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div style="height:10px"></div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="tambahItem()">+ TAMBAH</button>
+    <button class="btn btn-danger" onclick="clearForm()">✕ CLEAR</button>
+  </div>
+
+  <!-- Item List -->
+  <div class="section-label">Rincian Item</div>
+  <div id="items-container">
+    <div class="empty-state" id="empty-state">Belum ada item ditambahkan</div>
+  </div>
+  <div id="items-list" class="items-list"></div>
+
+  <!-- Summary -->
+  <div class="section-label">Ringkasan</div>
+  <div class="summary-card">
+    <div class="summary-row">
+      <span class="summary-label">Total Bahan Baku</span>
+      <span class="summary-value" id="sum-bahan">Rp 0</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">Total Margin</span>
+      <span class="summary-value" id="sum-margin">Rp 0</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">Total Biaya Admin</span>
+      <span class="summary-value" id="sum-admin">Rp 0</span>
+    </div>
+    <div class="summary-row total">
+      <span class="summary-label">TOTAL HPP</span>
+      <span class="summary-value" id="sum-total">Rp 0</span>
+    </div>
+  </div>
+
+  <div style="height:10px"></div>
+  <button class="btn-reset" onclick="resetSemua()">↺ RESET SEMUA</button>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  let items = [];
+
+  function toggleMargin() {
+    const wrap = document.getElementById('wrap-margin');
+    const chk  = document.getElementById('chk-margin');
+    wrap.classList.toggle('open', chk.checked);
+    if (!chk.checked) document.getElementById('inp-margin').value = '';
+  }
+
+  function toggleAdmin() {
+    const wrap = document.getElementById('wrap-admin');
+    const chk  = document.getElementById('chk-admin');
+    wrap.classList.toggle('open', chk.checked);
+    if (!chk.checked) document.getElementById('inp-admin').value = '';
+  }
+
+  function tambahItem() {
+    const barang = document.getElementById('inp-barang').value.trim();
+    const harga  = parseFloat(document.getElementById('inp-harga').value);
+    const useMargin = document.getElementById('chk-margin').checked;
+    const useAdmin  = document.getElementById('chk-admin').checked;
+    const margin    = useMargin ? parseFloat(document.getElementById('inp-margin').value) || 0 : 0;
+    const admin     = useAdmin  ? parseFloat(document.getElementById('inp-admin').value)  || 0 : 0;
+
+    if (!barang) { showToast('Nama barang wajib diisi!'); return; }
+    if (!harga || harga <= 0) { showToast('Harga harus diisi!'); return; }
+
+    items.push({ barang, harga, margin, admin });
+    renderItems();
+    clearForm();
+    showToast('Item ditambahkan ✓');
+  }
+
+  function hapusItem(idx) {
+    items.splice(idx, 1);
+    renderItems();
+  }
+
+  function renderItems() {
+    const list     = document.getElementById('items-list');
+    const empty    = document.getElementById('empty-state');
+    const container = document.getElementById('items-container');
+
+    list.innerHTML = '';
+
+    if (items.length === 0) {
+      container.style.display = 'block';
+      empty.style.display = 'block';
+      updateSummary();
+      return;
+    }
+
+    container.style.display = 'none';
+
+    items.forEach((item, i) => {
+      const nm = item.harga * (item.margin / 100);
+      const na = item.harga * (item.admin  / 100);
+      const subtotal = item.harga + nm + na;
+
+      const metaParts = [];
+      if (item.margin > 0) metaParts.push(`Margin ${item.margin}%`);
+      if (item.admin  > 0) metaParts.push(`Admin ${item.admin}%`);
+      const meta = metaParts.length ? metaParts.join(' · ') : 'Tanpa margin & admin';
+
+      const card = document.createElement('div');
+      card.className = 'item-card';
+      card.innerHTML = `
+        <div class="item-left">
+          <div class="item-name">${item.barang}</div>
+          <div class="item-meta">${meta}</div>
+        </div>
+        <div class="item-right">
+          <div class="item-price">${formatRp(subtotal)}</div>
+          <div class="item-sub">Bahan: ${formatRp(item.harga)}</div>
+        </div>
+        <button class="item-delete" onclick="hapusItem(${i})">×</button>
+      `;
+      list.appendChild(card);
+    });
+
+    updateSummary();
+  }
+
+  function updateSummary() {
+    let totalBahan  = 0;
+    let totalMargin = 0;
+    let totalAdmin  = 0;
+
+    items.forEach(item => {
+      totalBahan  += item.harga;
+      totalMargin += item.harga * (item.margin / 100);
+      totalAdmin  += item.harga * (item.admin  / 100);
+    });
+
+    const totalHPP = totalBahan + totalMargin + totalAdmin;
+
+    document.getElementById('sum-bahan').textContent  = formatRp(totalBahan);
+    document.getElementById('sum-margin').textContent = formatRp(totalMargin);
+    document.getElementById('sum-admin').textContent  = formatRp(totalAdmin);
+    document.getElementById('sum-total').textContent  = formatRp(totalHPP);
+  }
+
+  function clearForm() {
+    document.getElementById('inp-barang').value = '';
+    document.getElementById('inp-harga').value  = '';
+    document.getElementById('inp-margin').value = '';
+    document.getElementById('inp-admin').value  = '';
+    document.getElementById('chk-margin').checked = false;
+    document.getElementById('chk-admin').checked  = false;
+    document.getElementById('wrap-margin').classList.remove('open');
+    document.getElementById('wrap-admin').classList.remove('open');
+  }
+
+  function resetSemua() {
+    if (items.length === 0) return;
+    if (confirm('Hapus semua item?')) {
+      items = [];
+      renderItems();
+      showToast('Data direset');
+    }
+  }
+
+  function formatRp(val) {
+    return 'Rp ' + Math.round(val).toLocaleString('id-ID');
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  // Enter key to add item
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') tambahItem();
+  });
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => console.log('Service Worker terdaftar'))
+        .catch(err => console.log('SW gagal:', err));
+    });
+  }
+</script>
+</body>
+</html>
